@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Struktur Baja Jembatan — SNI 9393:2025</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">SBJ</div>
+        <div>
+          <h1>Kalkulator Struktur Baja Jembatan</h1>
+          <p class="subtitle">Pemodelan Rangka Batang, Pemilihan Profil, Sambungan &amp; Laporan Step-by-Step (SNI 9393:2025)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-reset" class="btn btn-secondary" title="Kembalikan nilai default Absen 1">
+          Reset Default
+        </button>
+        <button id="btn-goto-report" class="btn btn-accent">
+          Lihat Laporan
+        </button>
+        <button id="btn-print" class="btn btn-primary" onclick="window.print()">
+          Cetak / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-nav" aria-label="Modul Perhitungan">
+    <div class="tab-nav-inner">
+      <button class="tab-btn active" data-tab="tekan">
+        <span class="tab-num">01</span> Batang Tekan &amp; Rangka
+      </button>
+      <button class="tab-btn" data-tab="baut">
+        <span class="tab-num">02</span> Sambungan Baut
+      </button>
+      <button class="tab-btn" data-tab="las">
+        <span class="tab-num">03</span> Sambungan Las
+      </button>
+      <button class="tab-btn" data-tab="laporan">
+        <span class="tab-num">04</span> Laporan Step-by-Step
+      </button>
+      <button class="tab-btn" data-tab="rujukan">
+        <span class="tab-num">05</span> Rujukan
+      </button>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <!-- ==================== TAB 1: BATANG TEKAN ==================== -->
+    <section id="tab-tekan" class="tab-panel active">
+      <div class="scope-banner">
+        <strong>Ruang Lingkup:</strong> Profil I simetris nonlangsing; tekuk lentur sumbu x/y mengontrol; tekuk torsional tidak dihitung. Pilih profil baja &amp; atur pemodelan rangka batang di bawah.
+      </div>
+
+      <div class="grid-layout">
+        <!-- Input Column -->
+        <div class="card input-card">
+          <div class="card-header">
+            <h2>Pemilihan Profil &amp; Data Input</h2>
+            <span class="badge badge-input">Nilai Awal</span>
+          </div>
+
+          <div class="preset-box">
+            <div class="form-group-col">
+              <label for="t-profile">Pilih Penampang Profil Baja (IWF / H-Beam)</label>
+              <select id="t-profile" class="select-input">
+                <option value="WF_300_150" selected>WF 300 × 150 × 6.5 × 9 (Default Soal)</option>
+                <option value="WF_150_75">WF 150 × 75 × 5 × 7</option>
+                <option value="WF_200_100">WF 200 × 100 × 5.5 × 8</option>
+                <option value="WF_250_125">WF 250 × 125 × 6 × 9</option>
+                <option value="WF_350_175">WF 350 × 175 × 7 × 11</option>
+                <option value="WF_400_200">WF 400 × 200 × 8 × 13</option>
+                <option value="WF_450_200">WF 450 × 200 × 9 × 14</option>
+                <option value="WF_500_200">WF 500 × 200 × 10 × 16</option>
+                <option value="H_200_200">H-Beam 200 × 200 × 8 × 12</option>
+                <option value="H_250_250">H-Beam 250 × 250 × 9 × 14</option>
+                <option value="H_300_300">H-Beam 300 × 300 × 10 × 15</option>
+                <option value="CUSTOM">Custom (Dimensi H × B × t1 × t2 Manual)</option>
+              </select>
+            </div>
+
+            <div class="dim-grid" title="Ubah dimensi untuk menghitung Ag, rx, ry secara otomatis">
+              <div class="dim-item">
+                <label for="t-H">H (mm)</label>
+                <input type="number" id="t-H" step="any" value="300" />
+              </div>
+              <div class="dim-item">
+                <label for="t-B">B (mm)</label>
+                <input type="number" id="t-B" step="any" value="150" />
+              </div>
+              <div class="dim-item">
+                <label for="t-tw">t1 / tw (mm)</label>
+                <input type="number" id="t-tw" step="any" value="6.5" />
+              </div>
+              <div class="dim-item">
+                <label for="t-tf">t2 / tf (mm)</label>
+                <input type="number" id="t-tf" step="any" value="9" />
+              </div>
+            </div>
+
+            <div class="form-group-col" style="margin-top: 0.65rem;">
+              <label for="t-grade">Mutu Baja (atau ketik angka <em>F<sub>y</sub></em> langsung di bawah)</label>
+              <select id="t-grade" class="select-input">
+                <option value="240" selected>BJ 37 (Fy = 240 MPa)</option>
+                <option value="210">BJ 34 (Fy = 210 MPa)</option>
+                <option value="250">BJ 41 (Fy = 250 MPa)</option>
+                <option value="290">BJ 50 (Fy = 290 MPa)</option>
+                <option value="410">BJ 55 (Fy = 410 MPa)</option>
+                <option value="CUSTOM">Custom (Input Fy Manual)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="t-Pu">Gaya tekan terfaktor, <em>P<sub>u</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Pu" step="any" value="420" /><span class="unit">kN</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-Ag">Luas bruto, <em>A<sub>g</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Ag" step="any" value="4678" /><span class="unit">mm²</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-Fy">Tegangan leleh minimum, <em>F<sub>y</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Fy" step="any" value="240" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-E">Modulus elastisitas, <em>E</em></label>
+              <div class="input-wrap"><input type="number" id="t-E" step="any" value="200000" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-Lx">Panjang efektif sumbu x, <em>L<sub>x</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Lx" step="any" value="3500" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-Ly">Panjang efektif sumbu y, <em>L<sub>y</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Ly" step="any" value="3500" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-Kx">Faktor panjang efektif, <em>K<sub>x</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Kx" step="any" value="1" /><span class="unit">—</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-Ky">Faktor panjang efektif, <em>K<sub>y</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-Ky" step="any" value="1" /><span class="unit">—</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-rx">Jari-jari girasi, <em>r<sub>x</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-rx" step="any" value="124" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="t-ry">Jari-jari girasi, <em>r<sub>y</sub></em></label>
+              <div class="input-wrap"><input type="number" id="t-ry" step="any" value="32.9" /><span class="unit">mm</span></div>
+            </div>
+          </div>
+
+          <details class="ref-params">
+            <summary>Parameter Acuan (SNI 9393:2025)</summary>
+            <div class="form-grid" style="margin-top: 0.75rem;">
+              <div class="form-group">
+                <label for="t-klr-max">Batas <em>KL/r</em> anggota utama</label>
+                <div class="input-wrap"><input type="number" id="t-klr-max" step="any" value="120" /><span class="unit">—</span></div>
+              </div>
+              <div class="form-group">
+                <label for="t-phi-c">Faktor reduksi tekan, <em>φ<sub>c</sub></em></label>
+                <div class="input-wrap"><input type="number" id="t-phi-c" step="0.01" value="0.85" /><span class="unit">—</span></div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Output & Modeling Column -->
+        <div class="output-col">
+          <div id="tekan-summary" class="summary-card"></div>
+
+          <!-- Truss & Section Modeling Card -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Pemodelan Rangka Batang &amp; Penampang Profil</h2>
+              <span class="badge badge-ref">Interaktif</span>
+            </div>
+            <div class="model-controls">
+              <div class="model-ctrl-item">
+                <label for="m-truss-type">Tipe Rangka</label>
+                <select id="m-truss-type" class="select-input-sm">
+                  <option value="pratt" selected>Pratt Truss</option>
+                  <option value="warren">Warren Truss</option>
+                  <option value="howe">Howe Truss</option>
+                  <option value="custom">Custom (Gambar Sendiri)</option>
+                </select>
+              </div>
+              <div class="model-ctrl-item">
+                <label for="m-panels">Jumlah Panel</label>
+                <input type="number" id="m-panels" class="input-sm" min="2" max="10" step="1" value="6" />
+              </div>
+              <div class="model-ctrl-item">
+                <label for="m-height">Tinggi Rangka (mm)</label>
+                <input type="number" id="m-height" class="input-sm" min="1500" max="12000" step="250" value="4500" />
+              </div>
+              <div class="model-ctrl-item">
+                <label for="m-member">Elemen Ditinjau</label>
+                <select id="m-member" class="select-input-sm">
+                  <option value="top" selected>Batang Atas (Tekan)</option>
+                  <option value="bottom">Batang Bawah</option>
+                  <option value="diagonal">Diagonal (Tekan)</option>
+                  <option value="vertical">Vertikal (Tekan)</option>
+                </select>
+              </div>
+            </div>
+            <div class="member-profiles-bar">
+              <div class="model-ctrl-item">
+                <label for="mp-top">Profil Batang Atas</label>
+                <select id="mp-top" class="select-input-sm member-prof-select" data-role="top"></select>
+              </div>
+              <div class="model-ctrl-item">
+                <label for="mp-bottom">Profil Batang Bawah</label>
+                <select id="mp-bottom" class="select-input-sm member-prof-select" data-role="bottom"></select>
+              </div>
+              <div class="model-ctrl-item">
+                <label for="mp-diagonal">Profil Diagonal</label>
+                <select id="mp-diagonal" class="select-input-sm member-prof-select" data-role="diagonal"></select>
+              </div>
+              <div class="model-ctrl-item">
+                <label for="mp-vertical">Profil Vertikal</label>
+                <select id="mp-vertical" class="select-input-sm member-prof-select" data-role="vertical"></select>
+              </div>
+            </div>
+            <div id="custom-truss-toolbar" class="custom-truss-toolbar" style="display:none;">
+              <div class="ct-actions">
+                <button type="button" class="ct-btn active" data-mode="draw">✏️ Gambar Batang</button>
+                <button type="button" class="ct-btn" data-mode="select">🎯 Pilih Elemen</button>
+                <button type="button" class="ct-btn" data-mode="erase">🗑️ Hapus Batang</button>
+              </div>
+              <div class="ct-actions">
+                <button type="button" id="ct-seed-pratt" class="ct-btn-sec">Isi Template</button>
+                <button type="button" id="ct-undo" class="ct-btn-sec">Undo</button>
+                <button type="button" id="ct-clear" class="ct-btn-sec">Kosongkan</button>
+              </div>
+              <div id="ct-hint" class="ct-hint">Atur Jumlah Panel, Panjang (Lx), &amp; Tinggi terlebih dahulu. Klik 2 titik simpul (atau seret) untuk menarik batang.</div>
+            </div>
+            <div class="svg-split">
+              <div class="svg-box svg-truss-wrap">
+                <div class="svg-caption">Model Rangka Batang Jembatan (Bentang Total = <span id="m-total-span">21.0</span> m)</div>
+                <svg id="svg-truss" viewBox="0 0 640 230" width="100%" height="210"></svg>
+              </div>
+              <div class="svg-box svg-section-wrap">
+                <div class="svg-caption">Penampang Profil (<span id="m-prof-label">WF 300×150</span>)</div>
+                <svg id="svg-section" viewBox="0 0 200 210" width="100%" height="210"></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Model Penampang & Diagram Tekuk Lentur (Animated) -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Model Penampang &amp; Diagram Tekuk Lentur</h2>
+              <span id="buckling-axis-badge" class="badge badge-warn">Sumbu Kritis: y</span>
+            </div>
+            <div class="buckling-grid">
+              <div class="buckling-sec-col">
+                <div class="svg-caption">PENAMPANG PROFIL</div>
+                <svg id="svg-buckling-sec" viewBox="0 0 180 180" width="100%" height="175"></svg>
+              </div>
+              <div class="buckling-divider"></div>
+              <div class="buckling-model-col">
+                <div class="svg-caption">MODEL TEKUK LENTUR &amp; PANJANG (mm)</div>
+                <div class="buckling-inner">
+                  <svg id="svg-buckling-anim" viewBox="0 0 210 185" width="210" height="180"></svg>
+                  <div id="buckling-info-box" class="buckling-info-box"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Tahap Perhitungan &amp; Substitusi Angka</h2>
+              <div style="display:flex;gap:0.5rem;align-items:center;">
+                <button type="button" class="btn-toggle-all" data-target="tekan-tbody">Buka Semua Rumus</button>
+                <span class="badge badge-output">Output</span>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="calc-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">No</th>
+                    <th>Parameter &amp; Rumus</th>
+                    <th class="num-col">Hasil</th>
+                    <th style="width:70px;">Satuan</th>
+                  </tr>
+                </thead>
+                <tbody id="tekan-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SAMBUNGAN BAUT ==================== -->
+    <section id="tab-baut" class="tab-panel">
+      <div class="scope-banner">
+        <strong>Model:</strong> 2 kolom baut &times; <em>n<sub>r</sub></em> baris, sambungan tumpu geser tunggal, beban aksial konsentris, lubang standar, jalur geser blok lurus tanpa stagger.
+      </div>
+
+      <div class="grid-layout">
+        <!-- Input Column -->
+        <div class="card input-card">
+          <div class="card-header">
+            <h2>Pemilihan Baut &amp; Data Input</h2>
+            <span class="badge badge-input">Nilai Awal</span>
+          </div>
+
+          <div class="preset-box">
+            <div class="form-group-col">
+              <label for="b-bolt-size">Diameter Baut Standar</label>
+              <select id="b-bolt-size" class="select-input">
+                <option value="M16">M16 (d = 16 mm, dh = 18 mm, Ab = 201 mm²)</option>
+                <option value="M20" selected>M20 (d = 20 mm, dh = 22 mm, Ab = 314 mm²)</option>
+                <option value="M22">M22 (d = 22 mm, dh = 24 mm, Ab = 380 mm²)</option>
+                <option value="M24">M24 (d = 24 mm, dh = 26 mm, Ab = 452 mm²)</option>
+                <option value="M27">M27 (d = 27 mm, dh = 30 mm, Ab = 573 mm²)</option>
+                <option value="M30">M30 (d = 30 mm, dh = 33 mm, Ab = 707 mm²)</option>
+                <option value="CUSTOM">Custom (Input Manual)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="b-Pu">Gaya tarik terfaktor, <em>P<sub>u</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-Pu" step="any" value="260" /><span class="unit">kN</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-d">Diameter baut, <em>d</em></label>
+              <div class="input-wrap"><input type="number" id="b-d" step="any" value="20" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-Ab">Luas bruto baut, <em>A<sub>b</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-Ab" step="any" value="314" /><span class="unit">mm²</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-Fub">Kuat tarik min. baut, <em>F<sub>ub</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-Fub" step="any" value="830" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-Ns">Jumlah bidang geser, <em>N<sub>s</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-Ns" step="1" min="1" value="1" /><span class="unit">—</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-dh">Diameter lubang standar, <em>d<sub>h</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-dh" step="any" value="22" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-t">Tebal pelat buhul, <em>t</em></label>
+              <div class="input-wrap"><input type="number" id="b-t" step="any" value="6" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-Fy">Tegangan leleh pelat, <em>F<sub>y</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-Fy" step="any" value="248" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-Fu">Tegangan tarik min. pelat, <em>F<sub>u</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-Fu" step="any" value="410" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-b">Lebar pelat, <em>b</em></label>
+              <div class="input-wrap"><input type="number" id="b-b" step="any" value="250" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-g">Jarak pusat kolom baut, <em>g</em></label>
+              <div class="input-wrap"><input type="number" id="b-g" step="any" value="100" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-e">Jarak tepi ke pusat baut, <em>e</em></label>
+              <div class="input-wrap"><input type="number" id="b-e" step="any" value="50" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-p">Jarak pusat antarbaris, <em>p</em></label>
+              <div class="input-wrap"><input type="number" id="b-p" step="any" value="62" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-nr">Jumlah baris baut, <em>n<sub>r</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-nr" step="1" min="1" max="10" value="2" /><span class="unit">baris</span></div>
+            </div>
+            <div class="form-group">
+              <label for="b-emin">Jarak tepi minimum, <em>e<sub>min</sub></em></label>
+              <div class="input-wrap"><input type="number" id="b-emin" step="any" value="34" /><span class="unit">mm</span></div>
+            </div>
+          </div>
+
+          <details class="ref-params">
+            <summary>Parameter Acuan (SNI 9393:2025)</summary>
+            <div class="form-grid" style="margin-top: 0.75rem;">
+              <div class="form-group"><label for="b-phi-s"><em>φ<sub>s</sub></em> (geser baut)</label><div class="input-wrap"><input type="number" id="b-phi-s" step="0.01" value="0.8" /></div></div>
+              <div class="form-group"><label for="b-phi-bb"><em>φ<sub>bb</sub></em> (tumpu)</label><div class="input-wrap"><input type="number" id="b-phi-bb" step="0.01" value="0.8" /></div></div>
+              <div class="form-group"><label for="b-phi-bs"><em>φ<sub>bs</sub></em> (geser blok)</label><div class="input-wrap"><input type="number" id="b-phi-bs" step="0.01" value="0.8" /></div></div>
+              <div class="form-group"><label for="b-phi-y"><em>φ<sub>y</sub></em> (leleh tarik)</label><div class="input-wrap"><input type="number" id="b-phi-y" step="0.01" value="0.9" /></div></div>
+              <div class="form-group"><label for="b-phi-u"><em>φ<sub>u</sub></em> (fraktur tarik)</label><div class="input-wrap"><input type="number" id="b-phi-u" step="0.01" value="0.75" /></div></div>
+              <div class="form-group"><label for="b-U">Faktor shear lag, <em>U</em></label><div class="input-wrap"><input type="number" id="b-U" step="0.05" value="1" /></div></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Output Column -->
+        <div class="output-col">
+          <div id="baut-summary" class="summary-card"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Sketsa Geometri Sambungan Baut &amp; Jalur Geser Blok</h2>
+              <span class="badge badge-ref">Dinamis</span>
+            </div>
+            <div class="svg-box" style="padding: 0.75rem 1rem;">
+              <svg id="svg-baut" viewBox="0 0 600 220" width="100%" height="210"></svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Tahap Perhitungan &amp; Substitusi Angka</h2>
+              <div style="display:flex;gap:0.5rem;align-items:center;">
+                <button type="button" class="btn-toggle-all" data-target="baut-tbody">Buka Semua Rumus</button>
+                <span class="badge badge-output">Output</span>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="calc-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">No</th>
+                    <th>Parameter &amp; Rumus</th>
+                    <th class="num-col">Hasil</th>
+                    <th style="width:70px;">Satuan</th>
+                  </tr>
+                </thead>
+                <tbody id="baut-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SAMBUNGAN LAS ==================== -->
+    <section id="tab-las" class="tab-panel">
+      <div class="scope-banner">
+        <strong>Model:</strong> Dua garis las sudut memanjang simetris; beban aksial konsentris statik; pemeriksaan logam las serta leleh &amp; fraktur geser logam dasar.
+      </div>
+
+      <div class="grid-layout">
+        <!-- Input Column -->
+        <div class="card input-card">
+          <div class="card-header">
+            <h2>Data Input</h2>
+            <span class="badge badge-input">Nilai Awal</span>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="l-Pu">Gaya terfaktor, <em>P<sub>u</sub></em></label>
+              <div class="input-wrap"><input type="number" id="l-Pu" step="any" value="250" /><span class="unit">kN</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-L">Panjang efektif tiap garis las, <em>L</em></label>
+              <div class="input-wrap"><input type="number" id="l-L" step="any" value="130" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-w">Ukuran kaki las sudut, <em>w</em></label>
+              <div class="input-wrap"><input type="number" id="l-w" step="any" value="6" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-t">Tebal logam dasar tertipis, <em>t</em></label>
+              <div class="input-wrap"><input type="number" id="l-t" step="any" value="10" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-Fy">Tegangan leleh logam dasar, <em>F<sub>y</sub></em></label>
+              <div class="input-wrap"><input type="number" id="l-Fy" step="any" value="248" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-Fu">Tegangan tarik min. dasar, <em>F<sub>u</sub></em></label>
+              <div class="input-wrap"><input type="number" id="l-Fu" step="any" value="410" /><span class="unit">MPa</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-FEXX">Klasifikasi logam las, <em>F<sub>EXX</sub></em></label>
+              <div class="input-wrap"><input type="number" id="l-FEXX" step="any" value="410" /><span class="unit">MPa</span></div>
+            </div>
+          </div>
+
+          <details class="ref-params">
+            <summary>Parameter Acuan (SNI 9393:2025)</summary>
+            <div class="form-grid" style="margin-top: 0.75rem;">
+              <div class="form-group"><label for="l-phi-e2"><em>φ<sub>e2</sub></em> (logam las)</label><div class="input-wrap"><input type="number" id="l-phi-e2" step="0.01" value="0.8" /></div></div>
+              <div class="form-group"><label for="l-phi-v"><em>φ<sub>v</sub></em> (leleh geser)</label><div class="input-wrap"><input type="number" id="l-phi-v" step="0.01" value="0.9" /></div></div>
+              <div class="form-group"><label for="l-phi-vu"><em>φ<sub>vu</sub></em> (fraktur geser)</label><div class="input-wrap"><input type="number" id="l-phi-vu" step="0.01" value="0.8" /></div></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Output Column -->
+        <div class="output-col">
+          <div id="las-summary" class="summary-card"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Sketsa Geometri Sambungan Las Sudut</h2>
+              <span class="badge badge-ref">Dinamis</span>
+            </div>
+            <div class="svg-box" style="padding: 0.75rem 1rem;">
+              <svg id="svg-las" viewBox="0 0 600 190" width="100%" height="185"></svg>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Tahap Perhitungan &amp; Substitusi Angka</h2>
+              <div style="display:flex;gap:0.5rem;align-items:center;">
+                <button type="button" class="btn-toggle-all" data-target="las-tbody">Buka Semua Rumus</button>
+                <span class="badge badge-output">Output</span>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="calc-table">
+                <thead>
+                  <tr>
+                    <th style="width:36px;">No</th>
+                    <th>Parameter &amp; Rumus</th>
+                    <th class="num-col">Hasil</th>
+                    <th style="width:70px;">Satuan</th>
+                  </tr>
+                </thead>
+                <tbody id="las-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: LAPORAN STEP-BY-STEP ==================== -->
+    <section id="tab-laporan" class="tab-panel">
+      <div class="card report-meta-card no-print" style="margin-bottom: 1.25rem;">
+        <div class="card-header">
+          <h2>Identitas Laporan Perhitungan</h2>
+          <div style="display: flex; gap: 0.5rem;">
+            <button id="btn-copy-report" class="btn btn-secondary-dark">Salin Teks Laporan</button>
+            <button class="btn btn-primary-dark" onclick="window.print()">Cetak Laporan / PDF</button>
+          </div>
+        </div>
+        <div class="report-meta-grid">
+          <div class="form-group-col">
+            <label for="r-nama">Nama Mahasiswa / Perencana</label>
+            <input type="text" id="r-nama" class="text-input" value="Absen 1 — Mahasiswa Teknik Sipil" />
+          </div>
+          <div class="form-group-col">
+            <label for="r-nim">NIM / Absen</label>
+            <input type="text" id="r-nim" class="text-input" value="Absen 1" />
+          </div>
+          <div class="form-group-col">
+            <label for="r-proyek">Nama Proyek / Jembatan</label>
+            <input type="text" id="r-proyek" class="text-input" value="Rangka Batang Jembatan Baja — SNI 9393:2025" />
+          </div>
+        </div>
+      </div>
+
+      <div id="report-container" class="report-paper">
+        <!-- Populated dynamically by script.js -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: RUJUKAN ==================== -->
+    <section id="tab-rujukan" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Pemetaan RPS &amp; Rujukan Teknis</h2>
+          <span class="badge badge-ref">SNI 9393:2025</span>
+        </div>
+        <div class="ref-content">
+          <div class="ref-block">
+            <h3>Pemetaan RPS</h3>
+            <ul>
+              <li><strong>Mata Kuliah:</strong> Struktur Baja Jembatan 1 — D4 Teknik Perancangan Jalan dan Jembatan, POLBAN.</li>
+              <li><strong>CPMK Batang Tekan:</strong> Mahasiswa mampu menghitung dan menilai kapasitas penampang batang tekan yang menahan beban sentris pada rangka batang jembatan baja.</li>
+              <li><strong>CPMK Sambungan:</strong> Mahasiswa mampu menjelaskan transfer beban/persyaratan sambungan dan menghitung kebutuhan baut atau las untuk menahan beban sentris.</li>
+            </ul>
+          </div>
+
+          <div class="ref-block">
+            <h3>Locator Pasal SNI 9393:2025</h3>
+            <div class="table-responsive">
+              <table class="calc-table">
+                <thead>
+                  <tr>
+                    <th>Topik</th>
+                    <th>Pasal &amp; Persamaan</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Batang Tekan</td><td>§5.4.2; §9.2.1; §9.3; §9.4.1.1–9.4.1.2; Eq. 30–31</td><td>φ<sub>c</sub>, batas KL/r, P<sub>o</sub>, F<sub>e</sub>, P<sub>e</sub>, F<sub>cr</sub>, P<sub>n</sub></td></tr>
+                  <tr><td>Geser Baut</td><td>§5.4.2; §13.2.7, Eq. 381</td><td>Faktor φ<sub>s</sub> dan R<sub>n</sub> untuk ulir pada bidang geser</td></tr>
+                  <tr><td>Tumpu Baut/Pelat</td><td>§13.2.6.1; §13.2.6.5 Tabel 19; §13.2.9, Eq. 383–384</td><td>Spasi, jarak tepi, clear distance, kuat tumpu, pembatasan oleh geser baut</td></tr>
+                  <tr><td>Tarik Pelat Sambungan</td><td>§5.4.2; §13.5.2</td><td>Leleh bruto, fraktur neto, U untuk pelat gusset, batas A<sub>ne</sub> ≤ 0,85 A<sub>g</sub></td></tr>
+                  <tr><td>Geser Blok</td><td>§13.4, Eq. 397; §8.3</td><td>Kombinasi bidang geser dan bidang tarik; U<sub>bs</sub> serta R<sub>p</sub></td></tr>
+                  <tr><td>Las Sudut</td><td>§5.4.2; §13.3.2.4, Eq. 396; §13.3.3–13.3.5, Tabel 23; §13.5.3, Eq. 398–399</td><td>Kekuatan logam las, throat efektif, ukuran/panjang minimum, geser logam dasar</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="scope-banner" style="margin-top: 1rem;">
+            <strong>Catatan Status Standar:</strong> Dalam Laporan Kinerja BSN 2025 (hlm. 114), SNI 9393:2025 tercatat berstatus “Proses”. Pastikan status standar, spesifikasi pemilik, ketentuan kelelahan jembatan, dan persyaratan proyek sebelum penggunaan desain aktual.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
