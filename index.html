@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kalkulator Struktur Baja Jembatan — SNI 9393:2025</title>
+  <title>Perhitungan Struktur Baja Jembatan — SNI 9393:2025</title>
+  <link rel="icon" type="image/avif" href="favicon.avif" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -13,9 +14,8 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-icon">SBJ</div>
         <div>
-          <h1>Kalkulator Struktur Baja Jembatan</h1>
+          <h1>Perhitungan Struktur Baja Jembatan</h1>
           <p class="subtitle">Pemodelan Rangka Batang, Pemilihan Profil, Sambungan &amp; Laporan Step-by-Step (SNI 9393:2025)</p>
         </div>
       </div>
@@ -209,12 +209,13 @@
                 <label for="m-member">Elemen Ditinjau</label>
                 <select id="m-member" class="select-input-sm">
                   <option value="top" selected>Batang Atas (Tekan)</option>
-                  <option value="bottom">Batang Bawah</option>
-                  <option value="diagonal">Diagonal (Tekan)</option>
-                  <option value="vertical">Vertikal (Tekan)</option>
+                  <option value="bottom">Batang Bawah (Tarik)</option>
+                  <option value="diagonal">Diagonal (Pratt: Tarik / Howe: Tekan)</option>
+                  <option value="vertical">Vertikal (Pratt: Tekan / Howe: Tarik)</option>
                 </select>
               </div>
             </div>
+            <div id="member-force-note" class="ct-hint" style="display:none;padding:0.45rem 1.15rem;background:#fef2f2;color:#991b1b;border-bottom:1px solid #fecaca;"></div>
             <div class="member-profiles-bar">
               <div class="model-ctrl-item">
                 <label for="mp-top">Profil Batang Atas</label>
@@ -327,7 +328,7 @@
                 <option value="M16">M16 (d = 16 mm, dh = 18 mm, Ab = 201 mm²)</option>
                 <option value="M20" selected>M20 (d = 20 mm, dh = 22 mm, Ab = 314 mm²)</option>
                 <option value="M22">M22 (d = 22 mm, dh = 24 mm, Ab = 380 mm²)</option>
-                <option value="M24">M24 (d = 24 mm, dh = 26 mm, Ab = 452 mm²)</option>
+                <option value="M24">M24 (d = 24 mm, dh = 27 mm, Ab = 452 mm² — SNI 1729)</option>
                 <option value="M27">M27 (d = 27 mm, dh = 30 mm, Ab = 573 mm²)</option>
                 <option value="M30">M30 (d = 30 mm, dh = 33 mm, Ab = 707 mm²)</option>
                 <option value="CUSTOM">Custom (Input Manual)</option>
@@ -478,8 +479,12 @@
               <div class="input-wrap"><input type="number" id="l-w" step="any" value="6" /><span class="unit">mm</span></div>
             </div>
             <div class="form-group">
-              <label for="l-t">Tebal logam dasar tertipis, <em>t</em></label>
+              <label for="l-t">Tebal pelat tertipis, <em>t<sub>tipis</sub></em> (geser &amp; w<sub>maks</sub>)</label>
               <div class="input-wrap"><input type="number" id="l-t" step="any" value="10" /><span class="unit">mm</span></div>
+            </div>
+            <div class="form-group">
+              <label for="l-t-thick">Tebal pelat lebih tebal, <em>t<sub>tebal</sub></em> (w<sub>min</sub>)</label>
+              <div class="input-wrap"><input type="number" id="l-t-thick" step="any" value="10" /><span class="unit">mm</span></div>
             </div>
             <div class="form-group">
               <label for="l-Fy">Tegangan leleh logam dasar, <em>F<sub>y</sub></em></label>
@@ -547,28 +552,9 @@
 
     <!-- ==================== TAB 4: LAPORAN STEP-BY-STEP ==================== -->
     <section id="tab-laporan" class="tab-panel">
-      <div class="card report-meta-card no-print" style="margin-bottom: 1.25rem;">
-        <div class="card-header">
-          <h2>Identitas Laporan Perhitungan</h2>
-          <div style="display: flex; gap: 0.5rem;">
-            <button id="btn-copy-report" class="btn btn-secondary-dark">Salin Teks Laporan</button>
-            <button class="btn btn-primary-dark" onclick="window.print()">Cetak Laporan / PDF</button>
-          </div>
-        </div>
-        <div class="report-meta-grid">
-          <div class="form-group-col">
-            <label for="r-nama">Nama Mahasiswa / Perencana</label>
-            <input type="text" id="r-nama" class="text-input" value="Absen 1 — Mahasiswa Teknik Sipil" />
-          </div>
-          <div class="form-group-col">
-            <label for="r-nim">NIM / Absen</label>
-            <input type="text" id="r-nim" class="text-input" value="Absen 1" />
-          </div>
-          <div class="form-group-col">
-            <label for="r-proyek">Nama Proyek / Jembatan</label>
-            <input type="text" id="r-proyek" class="text-input" value="Rangka Batang Jembatan Baja — SNI 9393:2025" />
-          </div>
-        </div>
+      <div class="report-actions-bar no-print">
+        <button id="btn-copy-report" class="btn btn-secondary-dark">Salin Teks Laporan</button>
+        <button class="btn btn-primary-dark" onclick="window.print()">Cetak Laporan / PDF</button>
       </div>
 
       <div id="report-container" class="report-paper">
@@ -580,19 +566,10 @@
     <section id="tab-rujukan" class="tab-panel">
       <div class="card">
         <div class="card-header">
-          <h2>Pemetaan RPS &amp; Rujukan Teknis</h2>
+          <h2>Rujukan Teknis &amp; Standar</h2>
           <span class="badge badge-ref">SNI 9393:2025</span>
         </div>
         <div class="ref-content">
-          <div class="ref-block">
-            <h3>Pemetaan RPS</h3>
-            <ul>
-              <li><strong>Mata Kuliah:</strong> Struktur Baja Jembatan 1 — D4 Teknik Perancangan Jalan dan Jembatan, POLBAN.</li>
-              <li><strong>CPMK Batang Tekan:</strong> Mahasiswa mampu menghitung dan menilai kapasitas penampang batang tekan yang menahan beban sentris pada rangka batang jembatan baja.</li>
-              <li><strong>CPMK Sambungan:</strong> Mahasiswa mampu menjelaskan transfer beban/persyaratan sambungan dan menghitung kebutuhan baut atau las untuk menahan beban sentris.</li>
-            </ul>
-          </div>
-
           <div class="ref-block">
             <h3>Locator Pasal SNI 9393:2025</h3>
             <div class="table-responsive">

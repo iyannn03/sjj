@@ -17,7 +17,7 @@ const BOLT_SIZES = {
   M16: { d: 16, dh: 18, Ab: 201, emin: 28 },
   M20: { d: 20, dh: 22, Ab: 314, emin: 34 },
   M22: { d: 22, dh: 24, Ab: 380, emin: 38 },
-  M24: { d: 24, dh: 26, Ab: 452, emin: 42 },
+  M24: { d: 24, dh: 27, Ab: 452, emin: 42 },
   M27: { d: 27, dh: 30, Ab: 573, emin: 48 },
   M30: { d: 30, dh: 33, Ab: 707, emin: 52 },
 };
@@ -201,6 +201,23 @@ function drawTrussSVG(Lx, Pu, ok) {
 
   const toolbar = document.getElementById('custom-truss-toolbar');
   if (toolbar) toolbar.style.display = type === 'custom' ? 'flex' : 'none';
+
+  // Update member force nature note (Tekan vs Tarik)
+  const noteEl = document.getElementById('member-force-note');
+  if (noteEl) {
+    let msg = '';
+    if (activeMember === 'bottom') {
+      msg = 'Catatan Rekayasa: Pada jembatan rangka sederhana dengan beban gravitasi, Batang Bawah umumnya menahan gaya TARIK (tab ini menghitung kapasitas Batang Tekan).';
+    } else if (type === 'pratt' && activeMember === 'diagonal') {
+      msg = 'Catatan Pratt Truss: Diagonal dalam umumnya menahan gaya TARIK (hanya portal ujung/diagonal tekan tertentu yang tertekan), sedangkan Vertikal menahan TEKAN.';
+    } else if (type === 'howe' && activeMember === 'vertical') {
+      msg = 'Catatan Howe Truss: Batang Vertikal umumnya menahan gaya TARIK, sedangkan Diagonal menahan TEKAN.';
+    } else if (type === 'warren' && (activeMember === 'diagonal' || activeMember === 'vertical')) {
+      msg = 'Catatan Warren Truss: Batang Diagonal bergantian menahan TEKAN dan TARIK tergantung posisinya terhadap tumpuan.';
+    }
+    noteEl.style.display = msg ? 'block' : 'none';
+    noteEl.textContent = msg;
+  }
 
   const spanM = ((panels * Lx) / 1000).toFixed(1);
   document.getElementById('m-total-span').textContent = spanM;
@@ -808,12 +825,13 @@ function calcBaut() {
   else if (Rr === phiLeleh) mode = 'Leleh bruto pelat';
   else if (Rr === phiFraktur) mode = 'Fraktur neto pelat';
 
-  const kesimpulan = ratio <= 1 ? 'MEMENUHI' : 'TIDAK MEMENUHI';
+  const cekGeo = cekP === 'MEMENUHI' && cekG === 'MEMENUHI' && cekE === 'MEMENUHI';
+  const kesimpulan = cekGeo && ratio <= 1 ? 'MEMENUHI' : 'TIDAK MEMENUHI';
 
   appState.baut = {
     Pu, d, Ab, Fub, Ns, dh, t, Fy, Fu, b, g, e, p, nr, emin,
     phiS, phiBb, phiBs, phiY, phiU, U,
-    nBaut, Rn, phiRn, nMin, phiRnGrup, cekP, cekG, Lce, Lcp, cekE,
+    nBaut, Rn, phiRn, nMin, phiRnGrup, cekP, cekG, Lce, Lcp, cekE, cekGeo,
     bearUjung, bearInt, bearUjungLim, bearIntLim, phiTumpuGrup,
     Ag, An, Ane, phiLeleh, phiFraktur, Lg, Avg, Avn, Atn,
     bsFraktur, bsLeleh, phiBsCtrl, Rr, ratio, mode, kesimpulan
@@ -822,7 +840,7 @@ function calcBaut() {
   renderSummary('baut-summary', {
     ok: kesimpulan === 'MEMENUHI',
     title: `Status Sambungan Baut: ${kesimpulan}`,
-    desc: `Mode pengontrol: ${mode}; susunan ${nBaut} baut (2 × ${nr} baris).`,
+    desc: `Mode pengontrol: ${mode}; susunan ${nBaut} baut (2 × ${nr} baris); syarat geometri ${cekGeo ? 'MEMENUHI' : 'TIDAK MEMENUHI'}.`,
     capLabel: 'Kapasitas Rr',
     rCap: `${fmt(Rr)} kN`,
     rRatio: fmt(ratio, 3),
@@ -851,7 +869,7 @@ function calcBaut() {
     { label: 'Geser blok (fraktur / leleh)', val: `${fmt(bsFraktur)} / ${fmt(bsLeleh)}`, unit: 'kN', ref: 'SNI 9393:2025 §13.4, Eq. 397', desc: 'Dua cabang persamaan geser blok (ambil nilai minimum).', sym: 'φbs Rp min(0,58 Fu Avn + Ubs Fu Atn ; 0,58 Fy Avg + Ubs Fu Atn)', sub: `Fraktur=${fmt(bsFraktur)} kN ; Leleh=${fmt(bsLeleh)} kN → min=${fmt(phiBsCtrl)} kN` },
     { label: 'Kapasitas mengontrol, Rr', val: fmt(Rr), unit: 'kN', ref: 'SNI 9393:2025 §13', desc: 'Nilai terkecil dari semua limit state sambungan baut.', sym: 'Rr = min(Geser ; Tumpu ; Leleh ; Fraktur ; Geser Blok)', sub: `Mode: ${mode} → Rr = ${fmt(Rr)} kN` },
     { label: 'Rasio Pu / Rr', val: fmt(ratio, 3), unit: '—', ref: 'Demand / Capacity', desc: 'Rasio beban terfaktor terhadap kapasitas mengontrol.', sym: 'DCR = Pu / Rr', sub: `${fmt(Pu)} / ${fmt(Rr)} = ${fmt(ratio, 3)}` },
-    { label: 'Kesimpulan Sambungan Baut', val: kesimpulan, isStatus: true, ref: 'SNI 9393:2025 §13.2; §13.4; §13.5.2', desc: 'Status kelayakan sambungan baut.', sym: 'Memenuhi jika Pu / Rr ≤ 1,0', sub: `DCR = ${fmt(ratio, 3)} ≤ 1,0 → ${kesimpulan}` },
+    { label: 'Kesimpulan Sambungan Baut', val: kesimpulan, isStatus: true, ref: 'SNI 9393:2025 §13.2; §13.4; §13.5.2', desc: 'Status kelayakan kekuatan dan syarat geometri (p, g, e) sambungan baut.', sym: 'Memenuhi jika (Pu / Rr ≤ 1,0) DAN (p ≥ 3d, g ≥ 3d, e ≥ e_min)', sub: `DCR=${fmt(ratio, 3)}≤1,0 | Geometri (p:${cekP}, g:${cekG}, e:${cekE}) → ${kesimpulan}` },
   ]);
 
   drawBautSVG(nr, e, p, g, b, d, Pu, kesimpulan === 'MEMENUHI');
@@ -861,10 +879,11 @@ function calcBaut() {
 // ==================== 3. SAMBUNGAN LAS ====================
 function calcLas() {
   const Pu = val('l-Pu'), L = val('l-L'), w = val('l-w'), t = val('l-t');
+  const tThick = Number.isNaN(val('l-t-thick')) ? t : val('l-t-thick');
   const Fy = val('l-Fy'), Fu = val('l-Fu'), FEXX = val('l-FEXX');
   const phiE2 = val('l-phi-e2'), phiV = val('l-phi-v'), phiVu = val('l-phi-vu');
 
-  if ([Pu, L, w, t, Fy, Fu, FEXX, phiE2, phiV, phiVu].some(Number.isNaN)) return;
+  if ([Pu, L, w, t, tThick, Fy, Fu, FEXX, phiE2, phiV, phiVu].some(Number.isNaN)) return;
 
   const a = 0.707 * w;
   const Awe = 2 * L * a;
@@ -881,17 +900,18 @@ function calcLas() {
   const LperluFraktur = (Pu * 1000) / (2 * phiVu * 0.58 * 1.0 * Fu * t);
   const LperluMax = Math.max(LperluLas, LperluLeleh, LperluFraktur);
   const Lmin = Math.max(4 * w, 38);
-  const wMin = t <= 19 ? 6 : 8;
+  const wMin = tThick <= 19 ? 6 : 8;
+  const wMax = t < 6 ? t : Math.max(0, t - 2);
 
-  const cekW = w >= wMin && w <= t ? 'MEMENUHI' : 'TIDAK MEMENUHI';
+  const cekW = w >= wMin && w <= wMax ? 'MEMENUHI' : 'TIDAK MEMENUHI';
   const cekL = L >= Math.max(LperluMax, Lmin) ? 'MEMENUHI' : 'TIDAK MEMENUHI';
   const ratio = Pu / Rr;
   const kesimpulan = cekW === 'MEMENUHI' && cekL === 'MEMENUHI' && ratio <= 1 ? 'MEMENUHI' : 'TIDAK MEMENUHI';
 
   appState.las = {
-    Pu, L, w, t, Fy, Fu, FEXX, phiE2, phiV, phiVu,
+    Pu, L, w, t, tThick, Fy, Fu, FEXX, phiE2, phiV, phiVu,
     a, Awe, Rlas, Avg, Avn, Rleleh, Rfraktur, Rr,
-    LperluLas, LperluLeleh, LperluFraktur, LperluMax, Lmin, wMin,
+    LperluLas, LperluLeleh, LperluFraktur, LperluMax, Lmin, wMin, wMax,
     cekW, cekL, ratio, kesimpulan
   };
 
@@ -918,8 +938,9 @@ function calcLas() {
     { label: 'Panjang perlu — fraktur dasar', val: fmt(LperluFraktur), unit: 'mm', ref: 'Kebutuhan Panjang Dasar', desc: 'Panjang las minimum per sisi dari batas fraktur geser logam dasar.', sym: 'L_fraktur = Pu×1000 / (2 × φvu × 0,58 × Rp × Fu × t)', sub: `${Pu}×1000 / (2×${fmt(phiVu)}×0,58×1,00×${Fu}×${t}) = ${fmt(LperluFraktur)} mm` },
     { label: 'Panjang perlu pengontrol tiap garis', val: fmt(LperluMax), unit: 'mm', ref: 'Hasil kalkulasi', desc: 'Kebutuhan panjang las terbesar dari ketiga batas.', sym: 'L_perlu = maks(L_las ; L_leleh ; L_fraktur)', sub: `maks(${fmt(LperluLas)} ; ${fmt(LperluLeleh)} ; ${fmt(LperluFraktur)}) = ${fmt(LperluMax)} mm` },
     { label: 'Panjang efektif minimum las', val: fmt(Lmin), unit: 'mm', ref: 'SNI 9393:2025 §13.3.5', desc: 'Syarat panjang efektif minimum las sudut.', sym: 'L_min = maks(4 × w ; 38)', sub: `maks(4 × ${w} ; 38) = ${fmt(Lmin, 0)} mm` },
-    { label: 'Ukuran minimum las (Tabel 23)', val: fmt(wMin), unit: 'mm', ref: 'SNI 9393:2025 §13.3.4, Tabel 23', desc: 't ≤ 19 mm → 6 mm; t > 19 mm → 8 mm.', sym: 'w_min = (t ≤ 19 ? 6 : 8)', sub: `t = ${t} mm → w_min = ${wMin} mm` },
-    { label: 'Pemeriksaan ukuran las', val: cekW, isStatus: true, ref: 'SNI 9393:2025 §13.3.4', desc: 'Ukuran kaki las harus di antara w_min dan tebal pelat t.', sym: 'w_min ≤ w ≤ t', sub: `${wMin} ≤ w = ${w} ≤ ${t} → ${cekW}` },
+    { label: 'Ukuran minimum las (Tabel 23)', val: fmt(wMin), unit: 'mm', ref: 'SNI 9393:2025 §13.3.4, Tabel 23', desc: 'Ditentukan dari tebal pelat yang lebih tebal (t_tebal ≤ 19 mm → 6 mm; > 19 mm → 8 mm).', sym: 'w_min = (t_tebal ≤ 19 ? 6 : 8)', sub: `t_tebal = ${tThick} mm → w_min = ${wMin} mm` },
+    { label: 'Ukuran maksimum las', val: fmt(wMax), unit: 'mm', ref: 'SNI 1729 / AASHTO', desc: 'Untuk pelat tertipis t_tipis ≥ 6 mm, w_maks = t_tipis − 2 mm; jika t_tipis < 6 mm, w_maks = t_tipis.', sym: 'w_maks = (t_tipis < 6 ? t_tipis : t_tipis − 2)', sub: `t_tipis = ${t} mm → w_maks = ${fmt(wMax)} mm` },
+    { label: 'Pemeriksaan ukuran las', val: cekW, isStatus: true, ref: 'SNI 9393:2025 §13.3.4', desc: 'Ukuran kaki las harus di antara w_min dan w_maks.', sym: 'w_min ≤ w ≤ w_maks', sub: `${wMin} ≤ w = ${w} ≤ ${fmt(wMax)} → ${cekW}` },
     { label: 'Pemeriksaan panjang tersedia', val: cekL, isStatus: true, ref: 'SNI 9393:2025 §13.3.5', desc: 'Panjang tersedia harus memenuhi kebutuhan kekuatan & panjang minimum.', sym: 'L ≥ maks(L_perlu ; L_min)', sub: `L = ${L} mm vs perlu ${fmt(Math.max(LperluMax, Lmin))} mm → ${cekL}` },
     { label: 'Rasio Pu / Rr', val: fmt(ratio, 3), unit: '—', ref: 'Demand / Capacity', desc: 'Perbandingan beban terfaktor terhadap kapasitas sambungan las.', sym: 'DCR = Pu / Rr', sub: `${fmt(Pu)} / ${fmt(Rr)} = ${fmt(ratio, 3)}` },
     { label: 'Kesimpulan Sambungan Las', val: kesimpulan, isStatus: true, ref: 'SNI 9393:2025 §13.3; §13.5.3', desc: 'Status kelayakan ukuran, panjang, dan kekuatan sambungan las.', sym: 'Memenuhi jika Ukuran, Panjang, dan DCR ≤ 1,0 terpenuhi', sub: `Ukuran ${cekW}, Panjang ${cekL}, DCR=${fmt(ratio, 3)} → ${kesimpulan}` },
@@ -947,13 +968,13 @@ function stepHTML(num, title, ref, formula, sub, result) {
     </div>`;
 }
 
-function renderReport() {
+function renderReport(force = false) {
   const { tekan: T, baut: B, las: L } = appState;
   if (!T || !B || !L) return;
 
-  const nama = document.getElementById('r-nama').value || '—';
-  const nim = document.getElementById('r-nim').value || '—';
-  const proyek = document.getElementById('r-proyek').value || '—';
+  const reportPanel = document.getElementById('tab-laporan');
+  if (!force && reportPanel && !reportPanel.classList.contains('active')) return;
+
   const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
   const container = document.getElementById('report-container');
@@ -961,8 +982,7 @@ function renderReport() {
     <div class="report-header">
       <div>
         <h2>LAPORAN PERHITUNGAN STRUKTUR BAJA JEMBATAN</h2>
-        <div class="report-meta-info">Proyek: <strong>${proyek}</strong> | Standar Acuan: <strong>SNI 9393:2025</strong></div>
-        <div class="report-meta-info">Perencana: <strong>${nama}</strong> (${nim}) | Tanggal: ${tgl}</div>
+        <div class="report-meta-info">Standar Acuan: <strong>SNI 9393:2025</strong> | Tanggal: ${tgl}</div>
       </div>
     </div>
 
@@ -1050,7 +1070,7 @@ function renderReport() {
           `Rr = ${fmt(B.Rr)} kN (DCR = ${fmt(B.ratio, 3)})`)}
       </div>
       <div class="report-conclusion ${B.kesimpulan === 'MEMENUHI' ? 'ok' : 'fail'}">
-        Kesimpulan Sambungan Baut: Mode pengontrol = ${B.mode}; Rr = ${fmt(B.Rr)} kN; Pu/Rr = ${fmt(B.ratio, 3)} → ${B.kesimpulan}.
+        Kesimpulan Sambungan Baut: Mode pengontrol = ${B.mode}; Rr = ${fmt(B.Rr)} kN; Pu/Rr = ${fmt(B.ratio, 3)}; Geometri (p, g, e) = ${B.cekGeo ? 'MEMENUHI' : 'TIDAK MEMENUHI'} → ${B.kesimpulan}.
       </div>
     </div>
 
@@ -1073,9 +1093,9 @@ function renderReport() {
           'Leleh = φv×0,58×Fy×Avg ; Fraktur = φvu×0,58×Rp×Fu×Avn',
           `Avg = Avn = 2×${L.L}×${L.t} = ${L.Avg} mm² | Leleh = ${fmt(L.Rleleh)} kN | Fraktur = ${fmt(L.Rfraktur)} kN`,
           `Rr = ${fmt(L.Rr)} kN`)}
-        ${stepHTML(4, 'Panjang Perlu, Ukuran Minimum & Pemeriksaan Akhir', 'SNI 9393:2025 §13.3.4–5 Tabel 23',
-          'L_perlu = maks(L_las ; L_leleh ; L_fraktur) ; w_min ≤ w ≤ t',
-          `L_perlu = ${fmt(L.LperluMax)} mm (tersedia ${L.L} mm → ${L.cekL}) | w = ${L.w} mm (batas ${L.wMin}–${L.t} mm → ${L.cekW}) | DCR = ${fmt(L.ratio, 3)}`,
+        ${stepHTML(4, 'Panjang Perlu, Ukuran Minimum/Maksimum & Pemeriksaan Akhir', 'SNI 9393:2025 §13.3.4–5 Tabel 23',
+          'L_perlu = maks(L_las ; L_leleh ; L_fraktur) ; w_min ≤ w ≤ w_maks',
+          `L_perlu = ${fmt(L.LperluMax)} mm (tersedia ${L.L} mm → ${L.cekL}) | w = ${L.w} mm (batas ${L.wMin}–${fmt(L.wMax)} mm → ${L.cekW}) | DCR = ${fmt(L.ratio, 3)}`,
           L.kesimpulan)}
       </div>
       <div class="report-conclusion ${L.kesimpulan === 'MEMENUHI' ? 'ok' : 'fail'}">
@@ -1094,6 +1114,7 @@ function switchTab(tabName) {
   if (btn) btn.classList.add('active');
   const panel = document.getElementById(`tab-${tabName}`);
   if (panel) panel.classList.add('active');
+  if (tabName === 'laporan') renderReport(true);
 }
 
 document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -1221,7 +1242,6 @@ document.getElementById('b-bolt-size').addEventListener('change', (e) => {
 document.querySelectorAll('#tab-tekan input, #tab-tekan select').forEach((el) => el.addEventListener('input', calcTekan));
 document.querySelectorAll('#tab-baut input').forEach((el) => el.addEventListener('input', calcBaut));
 document.querySelectorAll('#tab-las input').forEach((el) => el.addEventListener('input', calcLas));
-['r-nama', 'r-nim', 'r-proyek'].forEach((id) => document.getElementById(id).addEventListener('input', renderReport));
 
 // Custom Truss Toolbar Events
 document.querySelectorAll('.ct-btn').forEach((btn) => {
